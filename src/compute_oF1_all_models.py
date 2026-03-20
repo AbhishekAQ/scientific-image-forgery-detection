@@ -5,35 +5,26 @@ This script automates oF1 computation for all model predictions
 and generates a comprehensive comparison table.
 """
 
-import sys
-import os
+import gc
+import json
+import time
 
-# Install missing packages if needed
-try:
-    import numpy as np
-    import pandas as pd
-    from pathlib import Path
-    from scipy.optimize import linear_sum_assignment
-    from scipy.ndimage import label as connected_components
-    import matplotlib.pyplot as plt
-    import seaborn as sns
-    from tqdm import tqdm
-    import gc
-    import json
-    import time
-except ImportError as e:
-    print(f"❌ Missing package: {e}")
-    print("Installing required packages...")
-    os.system("pip install -q numpy pandas scipy matplotlib seaborn tqdm")
-    print("Please run the script again after installation.")
-    sys.exit(1)
+import numpy as np
+import pandas as pd
+from pathlib import Path
+from PIL import Image
+from scipy.optimize import linear_sum_assignment
+from scipy.ndimage import label as connected_components
+import matplotlib.pyplot as plt
+import seaborn as sns
 
 # Configuration
-DATA_ROOT = Path(__file__).parent / "recodai-luc-scientific-image-forgery-detection"
-PRED_BASE_DIR = Path(__file__).parent / "predictions"
+PROJECT_ROOT = Path(__file__).parent.parent
+DATA_ROOT = PROJECT_ROOT / "recodai-luc-scientific-image-forgery-detection"
+PRED_BASE_DIR = PROJECT_ROOT / "predictions"
 GT_DIR = DATA_ROOT / "train_masks"
-OUTPUT_DIR = Path(__file__).parent / "oF1_results"
-OUTPUT_DIR.mkdir(exist_ok=True)
+OUTPUT_DIR = PROJECT_ROOT / "results" / "oF1_results"
+OUTPUT_DIR.mkdir(exist_ok=True, parents=True)
 
 CONFIG = {
     'iou_thresholds': np.arange(0.5, 1.0, 0.05),
@@ -155,7 +146,6 @@ def compute_oF1_for_model(model_name, pred_dir, gt_dir, iou_thresholds, batch_si
             
             # Resize prediction to match ground truth size if different
             if pred_mask.shape != gt_mask.shape:
-                from PIL import Image
                 pred_pil = Image.fromarray((pred_mask * 255).astype(np.uint8))
                 pred_pil = pred_pil.resize((gt_mask.shape[1], gt_mask.shape[0]), Image.NEAREST)
                 pred_mask = np.array(pred_pil) / 255.0

@@ -1,6 +1,7 @@
 """
-Create validation loss chart for U-Net Forged Tight Crop
+Create validation loss chart for U-Net Forged Tight Crop.
 """
+
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -11,12 +12,14 @@ plt.style.use('seaborn-v0_8-paper')
 plt.rcParams['figure.dpi'] = 300
 plt.rcParams['font.size'] = 9
 
-# Create output directory
-output_dir = Path("Report/figures")
+# Paths relative to project root
+PROJECT_ROOT = Path(__file__).parent.parent
+DATA_DIR = PROJECT_ROOT / "results"
+output_dir = PROJECT_ROOT / "report" / "figures"
 output_dir.mkdir(exist_ok=True, parents=True)
 
 # Read data
-tight_log = pd.read_csv("data/unet_scratch_region_tight_log.csv")
+tight_log = pd.read_csv(DATA_DIR / "unet_scratch_region_tight_log.csv")
 
 # Create figure
 fig, axes = plt.subplots(1, 2, figsize=(10, 3.5))

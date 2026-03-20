@@ -1,11 +1,13 @@
 """
-Generate all figures for the scientific image forgery detection report
+Generate all figures for the scientific image forgery detection report.
 """
+
+import json
+
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-import numpy as np
-import json
 from pathlib import Path
 
 # Set style
@@ -18,15 +20,17 @@ plt.rcParams['axes.labelsize'] = 11
 plt.rcParams['axes.titlesize'] = 12
 plt.rcParams['legend.fontsize'] = 9
 
-# Create output directory
-output_dir = Path("Report/figures")
+# Paths relative to project root
+PROJECT_ROOT = Path(__file__).parent.parent
+DATA_DIR = PROJECT_ROOT / "results"
+output_dir = PROJECT_ROOT / "report" / "figures"
 output_dir.mkdir(exist_ok=True, parents=True)
 
 # ============================================================================
 # 1. U-Net Ablation Study - Bar Chart Comparison
 # ============================================================================
 print("Generating U-Net ablation comparison...")
-unet_data = pd.read_csv("data/unet_ablation_results.csv")
+unet_data = pd.read_csv(DATA_DIR / "unet_ablation_results.csv")
 
 fig, axes = plt.subplots(1, 3, figsize=(15, 4))
 
@@ -59,7 +63,7 @@ plt.close()
 # 2. Training Curves - U-Net ResNet50 BCE+Dice (Best Performer)
 # ============================================================================
 print("Generating U-Net ResNet50 training curves...")
-resnet_log = pd.read_csv("data/unet_resnet50_bce_dice_log.csv")
+resnet_log = pd.read_csv(DATA_DIR / "unet_resnet50_bce_dice_log.csv")
 
 fig, axes = plt.subplots(2, 2, figsize=(12, 8))
 
@@ -108,7 +112,7 @@ plt.close()
 # 3. DeepLabV3+ Backbone Comparison
 # ============================================================================
 print("Generating DeepLabV3+ backbone comparison...")
-with open("data/ablation_backbone_results.json", "r") as f:
+with open(DATA_DIR / "ablation_backbone_results.json", "r") as f:
     backbone_data = json.load(f)
 
 backbones = list(backbone_data.keys())
@@ -142,7 +146,7 @@ plt.close()
 # 4. Training Data Size Ablation
 # ============================================================================
 print("Generating training size ablation...")
-with open("data/ablation_training_size_results.json", "r") as f:
+with open(DATA_DIR / "ablation_training_size_results.json", "r") as f:
     size_data = json.load(f)
 
 sizes = ['25%', '50%', '75%', '100%']
@@ -190,7 +194,7 @@ plt.close()
 # 5. Threshold Ablation
 # ============================================================================
 print("Generating threshold ablation...")
-with open("data/ablation_threshold_results.json", "r") as f:
+with open(DATA_DIR / "ablation_threshold_results.json", "r") as f:
     threshold_data = json.load(f)
 
 thresholds = sorted([float(k) for k in threshold_data.keys()])

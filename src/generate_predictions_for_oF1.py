@@ -4,65 +4,50 @@ Generate predictions from ALL trained models for oF1 computation.
 This script processes all models from your ablation studies and generates
 predictions for oF1 evaluation as required by the project guidelines.
 
-IMPORTANT: Uses validation set (same as notebooks) for consistent evaluation.
+Uses validation set (same as notebooks) for consistent evaluation.
 """
 
-import sys
+import gc
+import json
 import os
+import time
 from pathlib import Path
 
 # Configure GPU before importing TensorFlow
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'  # Reduce TF warnings
-os.environ['CUDA_VISIBLE_DEVICES'] = '0'  # Use first GPU
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+os.environ['CUDA_VISIBLE_DEVICES'] = '0'
 
-# Set CUDA path for libdevice - required for XLA compilation on GPU
-VENV_PATH = Path(__file__).parent.parent / '.venv'
-CUDA_DIR = VENV_PATH / 'lib/python3.12/site-packages/nvidia/cuda_nvcc'
-if CUDA_DIR.exists():
-    os.environ['XLA_FLAGS'] = f'--xla_gpu_cuda_data_dir={CUDA_DIR}'
+# Auto-detect CUDA path for XLA compilation
+import site
+for sp in site.getsitepackages():
+    cuda_path = Path(sp) / 'nvidia/cuda_nvcc'
+    if cuda_path.exists():
+        os.environ['XLA_FLAGS'] = f'--xla_gpu_cuda_data_dir={cuda_path}'
+        break
+
+import numpy as np
+import pandas as pd
+from PIL import Image
+from tqdm import tqdm
+import tensorflow as tf
+from tensorflow import keras
+
+# Configure GPU memory growth to avoid OOM errors
+gpus = tf.config.list_physical_devices('GPU')
+if gpus:
+    try:
+        for gpu in gpus:
+            tf.config.experimental.set_memory_growth(gpu, True)
+        print(f"GPU detected: {len(gpus)} device(s) - {gpus[0].name}")
+    except RuntimeError as e:
+        print(f"GPU configuration error: {e}")
 else:
-    # Fallback: try to find it
-    import site
-    for sp in site.getsitepackages():
-        cuda_path = Path(sp) / 'nvidia/cuda_nvcc'
-        if cuda_path.exists():
-            os.environ['XLA_FLAGS'] = f'--xla_gpu_cuda_data_dir={cuda_path}'
-            break
-
-# Install missing packages if needed
-try:
-    import numpy as np
-    import pandas as pd
-    from PIL import Image
-    from tqdm import tqdm
-    import tensorflow as tf
-    from tensorflow import keras
-    import json
-    import time
-    
-    # Configure GPU memory growth to avoid OOM errors
-    gpus = tf.config.list_physical_devices('GPU')
-    if gpus:
-        try:
-            for gpu in gpus:
-                tf.config.experimental.set_memory_growth(gpu, True)
-            print(f"✓ GPU detected: {len(gpus)} device(s)")
-            print(f"  {gpus[0].name}")
-        except RuntimeError as e:
-            print(f"⚠️  GPU configuration error: {e}")
-    else:
-        print("⚠️  No GPU detected, using CPU (will be very slow)")
-        
-except ImportError as e:
-    print(f"❌ Missing package: {e}")
-    print("Installing required packages...")
-    os.system("pip install -q numpy pandas pillow tqdm tensorflow scikit-learn")
-    print("Please run the script again after installation.")
-    sys.exit(1)
+    print("No GPU detected, using CPU (will be very slow)")
 
 # Configuration
-DATA_ROOT = Path(__file__).parent / "recodai-luc-scientific-image-forgery-detection"
-BASE_OUTPUT_DIR = Path(__file__).parent / "predictions"
+PROJECT_ROOT = Path(__file__).parent.parent
+DATA_ROOT = PROJECT_ROOT / "recodai-luc-scientific-image-forgery-detection"
+BASE_OUTPUT_DIR = PROJECT_ROOT / "predictions"
 BASE_OUTPUT_DIR.mkdir(exist_ok=True)
 
 # Use validation set (same split as notebooks: 70-20-10 train/val/test)
@@ -273,7 +258,6 @@ def generate_predictions(model, model_name, input_size, validation_images=None, 
         
         # Periodic memory cleanup
         if generated_count % 100 == 0:
-            import gc
             gc.collect()
     
     elapsed = time.time() - start_time
@@ -346,9 +330,8 @@ def process_all_models():
             try:
                 del model
                 tf.keras.backend.clear_session()
-                import gc
                 gc.collect()
-            except:
+            except Exception:
                 pass
             failed += 1
             results_summary.append({

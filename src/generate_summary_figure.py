@@ -1,11 +1,13 @@
 """
-Create a comprehensive single-page summary figure for presentations
+Create a comprehensive single-page summary figure for presentations.
 """
+
+import json
+
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-import numpy as np
-import json
 from pathlib import Path
 
 # Set style
@@ -14,8 +16,10 @@ sns.set_palette("Set2")
 plt.rcParams['figure.dpi'] = 300
 plt.rcParams['font.size'] = 9
 
-# Create output directory
-output_dir = Path("Report/figures")
+# Paths relative to project root
+PROJECT_ROOT = Path(__file__).parent.parent
+DATA_DIR = PROJECT_ROOT / "results"
+output_dir = PROJECT_ROOT / "report" / "figures"
 output_dir.mkdir(exist_ok=True, parents=True)
 
 # Create a comprehensive summary figure
@@ -117,7 +121,7 @@ ax4.annotate(f'+{improvement:.1f}%', xy=(0.5, 0.465), fontsize=10,
 # 5. Training Data Size Efficiency (Middle Right)
 # ============================================================================
 ax5 = fig.add_subplot(gs[1, 2])
-with open("data/ablation_training_size_results.json", "r") as f:
+with open(DATA_DIR / "ablation_training_size_results.json", "r") as f:
     size_data = json.load(f)
 
 sizes = ['25%', '50%', '75%', '100%']
@@ -145,7 +149,7 @@ ax5.annotate('87.5% of\nfull performance',
 # 6. Threshold Optimization (Bottom Left)
 # ============================================================================
 ax6 = fig.add_subplot(gs[2, 0])
-with open("data/ablation_threshold_results.json", "r") as f:
+with open(DATA_DIR / "ablation_threshold_results.json", "r") as f:
     threshold_data = json.load(f)
 
 thresholds = sorted([float(k) for k in threshold_data.keys()])

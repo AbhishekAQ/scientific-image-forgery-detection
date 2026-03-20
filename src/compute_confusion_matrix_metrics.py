@@ -161,36 +161,16 @@ def process_model_predictions(model_name, predictions_dir, ground_truth_dir, thr
 
 def main():
     """Main function to compute confusion matrix metrics for all models."""
-    
-    # Setup paths
-    base_dir = Path(__file__).parent.parent.parent
-    
-    # Check multiple possible locations for predictions
-    if (base_dir / 'predictions').exists():
-        predictions_base = base_dir / 'predictions'
-    elif (base_dir.parent / 'predictions').exists():
-        predictions_base = base_dir.parent / 'predictions'
-    else:
-        predictions_base = base_dir / 'predictions'
-    
-    # Check multiple possible locations for ground truth
-    possible_gt_paths = [
-        base_dir / 'ground_truth',
-        base_dir.parent / 'ground_truth',
-        base_dir.parent / 'recodai-luc-scientific-image-forgery-detection' / 'train_masks',
-        base_dir / 'recodai-luc-scientific-image-forgery-detection' / 'train_masks'
-    ]
-    
-    ground_truth_dir = None
-    for gt_path in possible_gt_paths:
-        if gt_path.exists() and list(gt_path.iterdir()):
-            ground_truth_dir = gt_path
-            break
-    
-    if ground_truth_dir is None:
-        ground_truth_dir = base_dir / 'ground_truth'
-    
-    results_dir = base_dir / 'results'
+
+    # Setup paths relative to project root
+    project_root = Path(__file__).parent.parent
+    predictions_base = project_root / 'predictions'
+    ground_truth_dir = project_root / 'recodai-luc-scientific-image-forgery-detection' / 'train_masks'
+
+    if not ground_truth_dir.exists():
+        ground_truth_dir = project_root / 'ground_truth'
+
+    results_dir = project_root / 'results'
     results_dir.mkdir(exist_ok=True)
     
     # Check if directories exist
